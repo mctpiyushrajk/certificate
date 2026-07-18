@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credential Verification Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center; max-width: 450px; width: 100%; border-top: 5px solid #2563eb; }
+        .status-badge { display: inline-block; padding: 6px 16px; border-radius: 50px; font-weight: bold; margin-bottom: 15px; }
+        .verified { background: #dcfce7; color: #166534; }
+        .failed { background: #fee2e2; color: #991b1b; }
+        h2 { margin: 10px 0; color: #1e293b; }
+        p { color: #64748b; margin: 8px 0; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="portal-card">
+    <p>Loading credential data...</p>
+</div>
+
+<script>
+    // 1. Paste your Google Apps Script Web App URL here
+    const API_URL = "https://script.google.com/macros/s/AKfycbwmWHDjwUy-4csVbYZRav381lKpGquM1wetRaOWQ2pphsaFinHIpQ3vOfOpHpWfPN-Q/exec";
+
+    async function verifyCredential() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const certId = urlParams.get('id');
+        const card = document.getElementById('portal-card');
+
+        if (!certId) {
+            card.innerHTML = `<span class="status-badge failed">Invalid Request</span><h2>No ID Provided</h2><p>Please scan a valid certificate QR code.</p>`;
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_URL}?id=${certId}`);
+            const result = await response.json();
+
+            if (result.status === "success") {
+                card.innerHTML = `
+                    <span class="status-badge verified">✓ Verified Credential</span>
+                    <h2>${result.data.name}</h2>
+                    <p><strong>Course:</strong> ${result.data.course}</p>
+                    <p><strong>Certificate ID:</strong> ${result.data.id}</p>
+                    <p><strong>Issue Date:</strong> ${result.data.date}</p>
+                    <p><strong>Status:</strong> ${result.data.status}</p>
+                `;
+            } else {
+                card.innerHTML = `<span class="status-badge failed">Verification Failed</span><h2>Not Found</h2><p>This certificate ID does not exist in our registry.</p>`;
+            }
+        } catch (error) {
+            card.innerHTML = `<span class="status-badge failed">Error</span><h2>Connection Error</h2><p>Unable to connect to verification servers.</p>`;
+        }
+    }
+
+    verifyCredential();
+</script>
+</body>
+</html>
